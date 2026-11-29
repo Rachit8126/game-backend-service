@@ -2,8 +2,10 @@
 using GameBackendAPI.DTOs.Scores;
 using GameBackendAPI.Entities;
 using GameBackendAPI.Extensions;
+using GameBackendAPI.Helper;
 using GameBackendAPI.Mappings;
 using Microsoft.EntityFrameworkCore;
+using StackExchange.Redis;
 using System.Security.Claims;
 
 namespace GameBackendAPI.Endpoints
@@ -22,7 +24,7 @@ namespace GameBackendAPI.Endpoints
                 .WithSummary("Submit Score");
         }
 
-        private static async Task<IResult> SubmitScore(ScoreRequestDTO scoreRequestDTO, DatabaseContext db, ClaimsPrincipal user)
+        private static async Task<IResult> SubmitScore(ScoreRequestDTO scoreRequestDTO, DatabaseContext db, ClaimsPrincipal user, IConnectionMultiplexer connectionMultiplexer, ILogger<Program> logger)
         {
             int? playerId = user.GetIntId();
 
@@ -48,6 +50,8 @@ namespace GameBackendAPI.Endpoints
             {
                 await db.SaveChangesAsync();
 
+                await AddToRedis(scoreEntity, connectionMultiplexer, logger);
+
                 ScoreResponseDTO scoreResponseDTO = scoreEntity.ToResponseDTO();
 
                 return Results.Created("", scoreResponseDTO);
@@ -55,6 +59,32 @@ namespace GameBackendAPI.Endpoints
             catch (DbUpdateException ex) when (ex.IsForeignKeyViolationException())
             {
                 return Results.NotFound();
+            }
+        }
+
+        private static async Task AddToRedis(ScoreEntity scoreEntity, IConnectionMultiplexer connectionMultiplexer, ILogger logger)
+        {
+            try
+            {
+                var batch = connectionMultiplexer.GetDatabase().CreateBatch();
+
+                string weeklyKey = Leaderboard.GetWeeklyKey(scoreEntity.SubmissionTime);
+
+                var addGlobalTask = batch.SortedSetAddAsync(Leaderboard.GLOBAL_KEY, scoreEntity.PlayerId, scoreEntity.Score, SortedSetWhen.GreaterThan);
+                var addWeeklyTask = batch.SortedSetAddAsync(weeklyKey, scoreEntity.PlayerId, scoreEntity.Score, SortedSetWhen.GreaterThan);
+                var keyExpireTask = batch.KeyExpireAsync(weeklyKey, Leaderboard.GetExpiry(scoreEntity.SubmissionTime));
+
+                batch.Execute();
+
+                await Task.WhenAll(addGlobalTask, addWeeklyTask, keyExpireTask);
+            }
+            catch (RedisException e)
+            {
+                logger.LogError(e, "Connection to Redis Failed! {PlayerID} {ScoreID}", scoreEntity.PlayerId, scoreEntity.Id);
+            }
+            catch (RedisTimeoutException e)
+            {
+                logger.LogError(e, "Redis update failed due to timeout! {PlayerID} {ScoreID}", scoreEntity.PlayerId, scoreEntity.Id);
             }
         }
     }
