@@ -1,0 +1,35 @@
+# Fresh User
+# @name GenerateToken
+POST {{HostAddress}}/auth/login
+Content-type: application/json
+
+{"Email": "{{Email}}", "Password": "{{Password}}"}
+###
+
+# Wrong Password
+POST {{HostAddress}}/auth/login
+Content-type: application/json
+
+{"Email": "test@test.com", "Password": "testPasswordWrong"}
+###
+
+# Unknown Email
+POST {{HostAddress}}/auth/login
+Content-type: application/json
+
+{"Email": "testUnknown@test.com", "Password": "TestPassword"}
+###
+
+# Missing field
+POST {{HostAddress}}/auth/login
+Content-type: application/json
+
+{"Email": "test@test.com"}
+###
+
+# Correct email with different case
+POST {{HostAddress}}/auth/login
+Content-type: application/json
+
+{"Email": "Test@test.com", "Password": "{{Password}}"}
+###

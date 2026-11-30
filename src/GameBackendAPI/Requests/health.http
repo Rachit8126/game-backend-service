@@ -1,0 +1,9 @@
+# ------------------ Health -----------------------------
+
+GET {{HostAddress}}/health-readiness/
+
+###
+
+GET {{HostAddress}}/health-liveness/
+
+###
