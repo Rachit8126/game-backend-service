@@ -2,8 +2,10 @@ using GameBackendAPI.Data;
 using GameBackendAPI.Endpoints;
 using GameBackendAPI.HealthChecks;
 using GameBackendAPI.OpenAPI;
+using GameBackendAPI.Security.Admin;
 using GameBackendAPI.Security.Authentication;
 using GameBackendAPI.Security.Hashing;
+using GameBackendAPI.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
@@ -51,6 +53,8 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(p => ConnectionMultiplexer
 builder.Services.AddSingleton<ICustomPasswordHasher, SodiumHasher>();
 builder.Services.AddSingleton<IAuthTokenService, AuthTokenService>();
 
+builder.Services.AddScoped<LeaderboardRebuildService>();
+
 builder.Services.AddValidation();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 builder.Services.AddAuthorization();
@@ -77,6 +81,7 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
     };
 });
 builder.Services.AddOptions<AuthSettings>().Bind(builder.Configuration.GetSection("Auth")).ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddOptions<AdminSettings>().Bind(builder.Configuration.GetSection("Admin")).ValidateDataAnnotations().ValidateOnStart();
 
 builder.Services.AddProblemDetails();
 
@@ -113,6 +118,7 @@ app.MapPlayerEndpoints();
 app.MapAuthEndpoints();
 app.MapScoreEndpoints();
 app.MapLeaderboardEndpoints();
+app.MapAdminEndpoints();
 
 app.Run();
 

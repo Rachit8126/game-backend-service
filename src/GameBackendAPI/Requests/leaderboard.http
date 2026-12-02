@@ -59,3 +59,20 @@ Authorization: Bearer {{GenerateToken.response.body.$.token}}
 GET {{HostAddress}}/leaderboards/weekly/me
 Content-type: application/json
 ###
+
+# Rebuild leaderboards valid
+POST {{HostAddress}}/admin/leaderboards/rebuild
+Content-type: application/json
+X-Admin-Key: {{AdminKey}}
+###
+
+# Rebuild leaderboards no header
+POST {{HostAddress}}/admin/leaderboards/rebuild
+Content-type: application/json
+###
+
+# Rebuild leaderboards wrong key
+POST {{HostAddress}}/admin/leaderboards/rebuild
+Content-type: application/json
+X-Admin-Key: c426b3f2-53r7-1567-6itd-1714581d51r1
+###
