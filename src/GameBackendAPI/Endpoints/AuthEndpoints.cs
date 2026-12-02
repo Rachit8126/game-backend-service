@@ -2,6 +2,7 @@
 using GameBackendAPI.DTOs.Authentication;
 using GameBackendAPI.Security.Authentication;
 using GameBackendAPI.Security.Hashing;
+using GameBackendAPI.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 

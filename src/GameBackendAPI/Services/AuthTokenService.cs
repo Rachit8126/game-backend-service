@@ -1,10 +1,11 @@
 ﻿using GameBackendAPI.Entities;
+using GameBackendAPI.Security.Authentication;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
 
-namespace GameBackendAPI.Security.Authentication
+namespace GameBackendAPI.Services
 {
     public class AuthTokenService(IOptions<AuthSettings> options) : IAuthTokenService
     {

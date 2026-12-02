@@ -1,6 +1,6 @@
 ﻿using GameBackendAPI.Entities;
 
-namespace GameBackendAPI.Security.Authentication
+namespace GameBackendAPI.Services
 {
     public interface IAuthTokenService
     {
