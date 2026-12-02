@@ -1,0 +1,61 @@
+# Fresh User
+# @name GenerateToken
+POST {{HostAddress}}/auth/login
+Content-type: application/json
+
+{"Email": "1{{Email}}", "Password": "{{Password}}"}
+###
+
+# -------------------------------------- Leaderboard -------------------------------------------
+# Get weekly leaderboard
+GET {{HostAddress}}/leaderboards/weekly
+Content-type: application/json
+Authorization: Bearer {{GenerateToken.response.body.$.token}}
+###
+
+# Get weekly leaderboard rank
+GET {{HostAddress}}/leaderboards/weekly/me
+Content-type: application/json
+Authorization: Bearer {{GenerateToken.response.body.$.token}}
+###
+
+# Get global leaderboard of page 2 with page size 2
+GET {{HostAddress}}/leaderboards/global?pageSize=2&page=2
+Content-type: application/json
+Authorization: Bearer {{GenerateToken.response.body.$.token}}
+###
+
+# Get global leaderboard of page 0 with no page size
+GET {{HostAddress}}/leaderboards/global?page=0
+Content-type: application/json
+Authorization: Bearer {{GenerateToken.response.body.$.token}}
+###
+
+# Get global leaderboard of pageSize 0 with no page
+GET {{HostAddress}}/leaderboards/global?pageSize=0
+Content-type: application/json
+Authorization: Bearer {{GenerateToken.response.body.$.token}}
+###
+
+# Get global leaderboard of pageSize 100 with 2147483647 page
+GET {{HostAddress}}/leaderboards/global?page=2147483647&pageSize=100
+Content-type: application/json
+Authorization: Bearer {{GenerateToken.response.body.$.token}}
+###
+
+# Get global leaderboard of page 0 with no page size
+GET {{HostAddress}}/leaderboards/global?page=0
+Content-type: application/json
+Authorization: Bearer {{GenerateToken.response.body.$.token}}
+###
+
+# Get global leaderboard rank
+GET {{HostAddress}}/leaderboards/global/me
+Content-type: application/json
+Authorization: Bearer {{GenerateToken.response.body.$.token}}
+###
+
+# Get global leaderboard without token
+GET {{HostAddress}}/leaderboards/weekly/me
+Content-type: application/json
+###
