@@ -1,4 +1,5 @@
 ﻿using GameBackendAPI.DTOs.Leaderboard;
+using GameBackendAPI.RateLimiting;
 using GameBackendAPI.Security.Admin;
 using GameBackendAPI.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -15,7 +16,9 @@ namespace GameBackendAPI.Endpoints
         {
             var group = app.MapGroup("/admin/leaderboards");
 
-            group.MapPost("/rebuild", RebuildLeaderboard).ExcludeFromDescription();
+            group.MapPost("/rebuild", RebuildLeaderboard)
+                .RequireRateLimiting(RateLimitingPolicies.AdminPolicy.Name)
+                .ExcludeFromDescription();
         }
 
         private static async Task<IResult> RebuildLeaderboard([FromHeader(Name = "X-Admin-Key")] string? adminKey, IOptions<AdminSettings> adminOptions, LeaderboardRebuildService leaderboardRebuildService, ILogger<Program> logger)

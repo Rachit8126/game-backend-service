@@ -2,6 +2,7 @@ using GameBackendAPI.Data;
 using GameBackendAPI.Endpoints;
 using GameBackendAPI.HealthChecks;
 using GameBackendAPI.OpenAPI;
+using GameBackendAPI.RateLimiting;
 using GameBackendAPI.Security.Admin;
 using GameBackendAPI.Security.Authentication;
 using GameBackendAPI.Security.Hashing;
@@ -57,6 +58,7 @@ builder.Services.AddScoped<LeaderboardRebuildService>();
 
 builder.Services.AddValidation();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+builder.Services.AddRateLimiting();
 builder.Services.AddAuthorization();
 
 builder.Services.AddHealthChecks()
@@ -109,6 +111,7 @@ app.UseStatusCodePages();
 app.UseHttpsRedirection();
 
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapHealthChecks("/health-readiness", new() { Predicate = c => c.Tags.Contains("readiness") });

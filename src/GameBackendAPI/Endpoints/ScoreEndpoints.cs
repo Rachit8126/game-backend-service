@@ -4,6 +4,7 @@ using GameBackendAPI.Entities;
 using GameBackendAPI.Extensions;
 using GameBackendAPI.Helper;
 using GameBackendAPI.Mappings;
+using GameBackendAPI.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using StackExchange.Redis;
 using System.Security.Claims;
@@ -14,10 +15,13 @@ namespace GameBackendAPI.Endpoints
     {
         public static void MapScoreEndpoints(this IEndpointRouteBuilder app)
         {
-            var mapGroup = app.MapGroup("/scores").RequireAuthorization();
+            var mapGroup = app.MapGroup("/scores")
+                .RequireAuthorization();
 
             mapGroup.MapPost("/", SubmitScore)
+                .RequireRateLimiting(RateLimitingPolicies.ScorePolicy.Name)
                 .Produces<ScoreResponseDTO>(StatusCodes.Status201Created)
+                .ProducesProblem(StatusCodes.Status429TooManyRequests)
                 .ProducesProblem(StatusCodes.Status401Unauthorized)
                 .ProducesProblem(StatusCodes.Status404NotFound)
                 .ProducesValidationProblem()

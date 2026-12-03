@@ -1,5 +1,6 @@
 ﻿using GameBackendAPI.Data;
 using GameBackendAPI.DTOs.Authentication;
+using GameBackendAPI.RateLimiting;
 using GameBackendAPI.Security.Authentication;
 using GameBackendAPI.Security.Hashing;
 using GameBackendAPI.Services;
@@ -15,8 +16,10 @@ namespace GameBackendAPI.Endpoints
             var mapGroup = app.MapGroup("/auth");
 
             mapGroup.MapPost("/login", Login)
+                .RequireRateLimiting(RateLimitingPolicies.LoginPolicy.Name)
                 .Produces<LoginResponseDTO>()
                 .ProducesProblem(StatusCodes.Status401Unauthorized)
+                .ProducesProblem(StatusCodes.Status429TooManyRequests)
                 .ProducesValidationProblem()
                 .WithSummary("Login users");
         }

@@ -4,6 +4,7 @@ using GameBackendAPI.DTOs.Registration;
 using GameBackendAPI.Entities;
 using GameBackendAPI.Extensions;
 using GameBackendAPI.Mappings;
+using GameBackendAPI.RateLimiting;
 using GameBackendAPI.Security.Hashing;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
@@ -14,10 +15,13 @@ namespace GameBackendAPI.Endpoints
     {
         public static void MapPlayerEndpoints(this IEndpointRouteBuilder app)
         {
-            var mapGroup = app.MapGroup("/players").RequireAuthorization();
+            var mapGroup = app.MapGroup("/players")
+                .RequireAuthorization();
 
             mapGroup.MapPost("/", Register).AllowAnonymous()
+                .RequireRateLimiting(RateLimitingPolicies.RegisterPolicy.Name)
                 .Produces<RegistrationResponseDTO>(StatusCodes.Status201Created)
+                .ProducesProblem(StatusCodes.Status429TooManyRequests)
                 .ProducesValidationProblem()
                 .ProducesProblem(StatusCodes.Status409Conflict)
                 .WithSummary("Register users");
