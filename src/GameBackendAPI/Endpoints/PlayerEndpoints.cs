@@ -4,6 +4,7 @@ using GameBackendAPI.DTOs.Registration;
 using GameBackendAPI.Entities;
 using GameBackendAPI.Extensions;
 using GameBackendAPI.Mappings;
+using GameBackendAPI.RateLimiting;
 using GameBackendAPI.Security.Hashing;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
@@ -14,10 +15,13 @@ namespace GameBackendAPI.Endpoints
     {
         public static void MapPlayerEndpoints(this IEndpointRouteBuilder app)
         {
-            var mapGroup = app.MapGroup("/players").RequireAuthorization();
+            var mapGroup = app.MapGroup("/players")
+                .RequireAuthorization();
 
             mapGroup.MapPost("/", Register).AllowAnonymous()
+                .RequireRateLimiting(RateLimitingPolicies.RegisterPolicy.Name)
                 .Produces<RegistrationResponseDTO>(StatusCodes.Status201Created)
+                .ProducesProblem(StatusCodes.Status429TooManyRequests)
                 .ProducesValidationProblem()
                 .ProducesProblem(StatusCodes.Status409Conflict)
                 .WithSummary("Register users");
@@ -43,7 +47,7 @@ namespace GameBackendAPI.Endpoints
                 .WithSummary("Update own data");
         }
 
-        private static async Task<IResult> Patch(UpdateProfileRequestDTO updateProfileRequestDTO, ClaimsPrincipal user, PlayerContext db)
+        private static async Task<IResult> Patch(UpdateProfileRequestDTO updateProfileRequestDTO, ClaimsPrincipal user, DatabaseContext db)
         {
             int? id = user.GetIntId();
 
@@ -73,7 +77,7 @@ namespace GameBackendAPI.Endpoints
             }
         }
 
-        private static async Task<IResult> ReturnPublic(int id, PlayerContext db)
+        private static async Task<IResult> ReturnPublic(int id, DatabaseContext db)
         {
             var player = await db.Players.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
 
@@ -85,7 +89,7 @@ namespace GameBackendAPI.Endpoints
             return Results.Ok(player.ToPublicProfileDTO());
         }
 
-        private static async Task<IResult> ReturnOwner(ClaimsPrincipal user, PlayerContext db)
+        private static async Task<IResult> ReturnOwner(ClaimsPrincipal user, DatabaseContext db)
         {
             int? id = user.GetIntId();
 
@@ -104,11 +108,11 @@ namespace GameBackendAPI.Endpoints
             return Results.Ok(player.ToOwnerProfileDTO());
         }
 
-        private static async Task<IResult> Register(RegistrationRequestDTO registrationRequestDTO, PlayerContext db, ICustomPasswordHasher passwordHasher)
+        private static async Task<IResult> Register(RegistrationRequestDTO registrationRequestDTO, DatabaseContext db, ICustomPasswordHasher passwordHasher)
         {
             string hashedPassword = passwordHasher.GetHash(registrationRequestDTO.Password);
 
-            Player player = new()
+            PlayerEntity player = new()
             {
                 Username = registrationRequestDTO.Username,
                 Email = registrationRequestDTO.Email,

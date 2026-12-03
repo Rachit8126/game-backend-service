@@ -1,0 +1,93 @@
+# Valid Registration
+POST {{HostAddress}}/players
+Content-type: application/json
+
+{"Email": "testpatch@test.com", "Password": "{{Password}}", "Username": "TestPatchUser"}
+
+###
+
+# Fresh User
+# @name GenerateToken
+POST {{HostAddress}}/auth/login
+Content-type: application/json
+
+{"Email": "testpatch@test.com", "Password": "{{Password}}"}
+###
+
+# Owner Profile Patch Reset
+PATCH {{HostAddress}}/players/me
+Content-type: application/json
+Authorization: Bearer {{GenerateToken.response.body.$.token}}
+
+{"Email": "testpatch@test.com", "Username": "TestPatchUser"}
+###
+
+# -------------------- Players -----------------------
+
+# Owner Profile Get
+GET {{HostAddress}}/players/me
+Content-type: application/json
+Authorization: Bearer {{GenerateToken.response.body.$.token}}
+
+###
+
+# Owner Profile Get without token
+GET {{HostAddress}}/players/me
+Content-type: application/json
+
+###
+
+# Owner Profile Patch
+PATCH {{HostAddress}}/players/me
+Content-type: application/json
+Authorization: Bearer {{GenerateToken.response.body.$.token}}
+
+{"Email": "Test2@test.com", "Username": "Test2Updated"}
+###
+
+# Owner Profile Patch empty input
+PATCH {{HostAddress}}/players/me
+Content-type: application/json
+Authorization: Bearer {{GenerateToken.response.body.$.token}}
+
+{"Email": "", "Username": ""}
+###
+
+# Owner Profile Patch empty input
+PATCH {{HostAddress}}/players/me
+Content-type: application/json
+Authorization: Bearer {{GenerateToken.response.body.$.token}}
+
+{"Email": "Test3@test.com", "Username": "Test3User"}
+###
+
+# Owner Profile Patch only email
+PATCH {{HostAddress}}/players/me
+Content-type: application/json
+Authorization: Bearer {{GenerateToken.response.body.$.token}}
+
+{"Email": "Test2@test.com"}
+###
+
+# Owner Profile Patch only username
+PATCH {{HostAddress}}/players/me
+Content-type: application/json
+Authorization: Bearer {{GenerateToken.response.body.$.token}}
+
+{"Username": "TestUpdated"}
+###
+
+# Owner Profile Patch with extra fields
+PATCH {{HostAddress}}/players/me
+Content-type: application/json
+Authorization: Bearer {{GenerateToken.response.body.$.token}}
+
+{"Email": "Test2@test.com", "Username": "Test2Updated", "Rating": 10}
+###
+
+# Get public profile player
+GET {{HostAddress}}/players/9
+Content-type: application/json
+Authorization: Bearer {{GenerateToken.response.body.$.token}}
+
+###

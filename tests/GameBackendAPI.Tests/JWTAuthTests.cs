@@ -1,5 +1,6 @@
 ﻿using GameBackendAPI.Entities;
 using GameBackendAPI.Security.Authentication;
+using GameBackendAPI.Services;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 
@@ -15,7 +16,7 @@ namespace GameBackendAPI.Tests
             LifeTimeInSeconds = 300
         }));
 
-        private readonly Player _player = new()
+        private readonly PlayerEntity _player = new()
         {
             Id = 12345,
             Email = "test@mail.com",

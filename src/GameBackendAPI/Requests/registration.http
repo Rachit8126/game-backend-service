@@ -1,0 +1,65 @@
+# -------------------------- Registration ------------------------------
+
+# Valid Registration
+POST {{HostAddress}}/players
+Content-type: application/json
+
+{"Email": "{{Email}}", "Password": "{{Password}}", "Username": "TestUser"}
+
+###
+
+# The same username again, with a different email
+POST {{HostAddress}}/players
+Content-type: application/json
+
+{"Email": "test2@test.com", "Password": "TestPassword", "Username": "TestUser"}
+
+###
+
+# The same username in a different case
+POST {{HostAddress}}/players
+Content-type: application/json
+
+{"Email": "test5@test.com", "Password": "TestPassword", "Username": "testuser"}
+
+###
+
+# The same email, with a different username
+POST {{HostAddress}}/players
+Content-type: application/json
+
+{"Email": "{{Email}}", "Password": "{{Password}}", "Username": "TestUser_1"}
+
+###
+
+#  An invalid email
+POST {{HostAddress}}/players
+Content-type: application/json
+
+{"Email": "testtest.com", "Password": "{{Password}}", "Username": "testuser"}
+
+###
+
+#  A password shorter than 8 characters
+POST {{HostAddress}}/players
+Content-type: application/json
+
+{"Email": "test1@test.com", "Password": "TestPas", "Username": "TestUser_1"}
+
+###
+
+#  A username containing a space
+POST {{HostAddress}}/players
+Content-type: application/json
+
+{"Email": "test2@test.com", "Password": "TestPassword", "Username": "Test User"}
+
+###
+
+# A missing field
+POST {{HostAddress}}/players
+Content-type: application/json
+
+{"Email": "test@test.com", "Username": "TestUser"}
+
+###
