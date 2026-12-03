@@ -23,12 +23,14 @@ namespace GameBackendAPI.RateLimiting
             rateLimiterOptions.OnRejected = OnRejected;
         }
 
-        private static async ValueTask OnRejected(OnRejectedContext context, CancellationToken token)
+        private static ValueTask OnRejected(OnRejectedContext context, CancellationToken token)
         {
             if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var metaData))
             {
                 context.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(metaData.TotalSeconds)).ToString();
             }
+
+            return ValueTask.CompletedTask;
         }
 
         private static void AddFixedWindowPolicy(this RateLimiterOptions rateLimiterOptions, FixedWindowPolicy fixedWindowPolicy)
