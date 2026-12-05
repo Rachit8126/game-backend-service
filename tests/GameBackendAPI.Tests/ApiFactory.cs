@@ -39,6 +39,8 @@ namespace GameBackendAPI.Tests
 
             builder.UseSetting("Auth:Key", "12345678901234567890123456789012");
             builder.UseSetting("Admin:ApiKey", "1234567890123456");
+
+            builder.ConfigureServices(p => p.AddSingleton<IStartupFilter, TestClientIpFilter>());
         }
 
         public async Task InitializeAsync()
