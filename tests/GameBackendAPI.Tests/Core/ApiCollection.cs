@@ -1,4 +1,4 @@
-﻿namespace GameBackendAPI.Tests
+﻿namespace GameBackendAPI.Tests.Core
 {
 
     [CollectionDefinition(CollectionName)]

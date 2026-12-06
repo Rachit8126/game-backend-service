@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 using Testcontainers.Redis;
 
-namespace GameBackendAPI.Tests
+namespace GameBackendAPI.Tests.Core
 {
     public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {

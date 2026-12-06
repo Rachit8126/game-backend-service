@@ -1,60 +1,22 @@
 ﻿using GameBackendAPI.DTOs.Authentication;
 using GameBackendAPI.DTOs.Profile;
 using GameBackendAPI.DTOs.Registration;
+using GameBackendAPI.Tests.Core;
+using GameBackendAPI.Tests.Helpers;
 using System.Net;
 using System.Net.Http.Json;
 
-namespace GameBackendAPI.Tests
+namespace GameBackendAPI.Tests.Tests
 {
     [Collection(ApiCollection.CollectionName)]
     public class AuthTests(ApiFactory factory)
     {
-        private static RegistrationRequestDTO GetRegistrationRequestDTO()
-        {
-            string username = Guid.NewGuid().ToString("N");
-            string email = $"{username}@test.com";
-            string password = "Test@1234";
-
-            RegistrationRequestDTO registrationRequestDTO = new()
-            {
-                Email = email,
-                Password = password,
-                Username = username
-            };
-
-            return registrationRequestDTO;
-        }
-
-        private static async Task<(RegistrationRequestDTO Request, string Token)> RegisterAndLogin(HttpClient client)
-        {
-            RegistrationRequestDTO registrationRequestDTO = GetRegistrationRequestDTO();
-            LoginRequestDTO loginRequestDTO = new()
-            {
-                Email = registrationRequestDTO.Email,
-                Password = registrationRequestDTO.Password
-            };
-
-            var registerResponse = await client.PostAsJsonAsync("/players", registrationRequestDTO);
-
-            Assert.Equal(HttpStatusCode.Created, registerResponse.StatusCode);
-
-            var loginResponse = await client.PostAsJsonAsync("/auth/login", loginRequestDTO);
-
-            Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
-
-            LoginResponseDTO? loginResponseDTO = await loginResponse.Content.ReadFromJsonAsync<LoginResponseDTO>();
-
-            Assert.NotNull(loginResponseDTO);
-
-            return (Request: registrationRequestDTO, Token: loginResponseDTO.Token);
-        }
-
         [Fact]
         public async Task Register_ValidRequest_Returns201()
         {
             var client = factory.CreateClient();
 
-            RegistrationRequestDTO registrationRequestDTO = GetRegistrationRequestDTO();
+            RegistrationRequestDTO registrationRequestDTO = AuthHelper.GetRegistrationRequestDTO();
 
             var response = await client.PostAsJsonAsync("/players", registrationRequestDTO);
 
@@ -76,7 +38,7 @@ namespace GameBackendAPI.Tests
         {
             var client = factory.CreateClient();
 
-            RegistrationRequestDTO registrationRequestDTO = GetRegistrationRequestDTO();
+            RegistrationRequestDTO registrationRequestDTO = AuthHelper.GetRegistrationRequestDTO();
 
             var response = await client.PostAsJsonAsync("/players", registrationRequestDTO);
 
@@ -100,11 +62,7 @@ namespace GameBackendAPI.Tests
         [Fact]
         public async Task GetMe_WithToken_ReturnsOwnProfile()
         {
-            var client = factory.CreateClient();
-
-            var loginResponse = await RegisterAndLogin(client);
-
-            client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", loginResponse.Token);
+            (var client, var request) = await AuthHelper.GetAuthenticatedClient(factory);
 
             var response = await client.GetAsync("/players/me");
 
@@ -113,16 +71,14 @@ namespace GameBackendAPI.Tests
             var responseDto = await response.Content.ReadFromJsonAsync<OwnerProfileDTO>();
 
             Assert.NotNull(responseDto);
-            Assert.Equal(loginResponse.Request.Email, responseDto.Email);
-            Assert.Equal(loginResponse.Request.Username, responseDto.Username);
+            Assert.Equal(request.Email, responseDto.Email);
+            Assert.Equal(request.Username, responseDto.Username);
         }
 
         [Fact]
         public async Task Register_DuplicateEmailDifferentCase_Returns409()
         {
-            var client = factory.CreateClient();
-
-            (RegistrationRequestDTO Request, string _) = await RegisterAndLogin(client);
+            (var client, RegistrationRequestDTO Request) = await AuthHelper.RegisterAndLogin(factory);
 
             var requestCopy = Request with { Email = Request.Email.ToUpperInvariant(), Username = Guid.NewGuid().ToString("N") };
 
@@ -136,7 +92,7 @@ namespace GameBackendAPI.Tests
         {
             var client = factory.CreateClient();
 
-            var registrationRequestDto = GetRegistrationRequestDTO();
+            var registrationRequestDto = AuthHelper.GetRegistrationRequestDTO();
 
             var registrationResponse = await client.PostAsJsonAsync("/players", registrationRequestDto);
 

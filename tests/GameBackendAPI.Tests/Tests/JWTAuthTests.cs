@@ -4,7 +4,7 @@ using GameBackendAPI.Services;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 
-namespace GameBackendAPI.Tests
+namespace GameBackendAPI.Tests.Tests
 {
     public class JWTAuthTests
     {

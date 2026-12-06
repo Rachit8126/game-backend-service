@@ -1,6 +1,7 @@
-﻿using System.Net;
+﻿using GameBackendAPI.Tests.Core;
+using System.Net;
 
-namespace GameBackendAPI.Tests
+namespace GameBackendAPI.Tests.Tests
 {
     [Collection(ApiCollection.CollectionName)]
     public class HealthCheckTests(ApiFactory factory)

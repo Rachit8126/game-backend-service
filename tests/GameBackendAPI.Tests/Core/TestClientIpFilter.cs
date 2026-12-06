@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Hosting;
 using System.Net;
 
-namespace GameBackendAPI.Tests
+namespace GameBackendAPI.Tests.Core
 {
     internal class TestClientIpFilter : IStartupFilter
     {
