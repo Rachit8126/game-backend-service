@@ -10,6 +10,8 @@ namespace GameBackendAPI.Tests.Core
 {
     public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
+        public const string ApiKey = "1234567890123456";
+
         private const string PsqlDatabase = "test_database";
         private const string PsqlUsername = "test_user";
         private const string PsqlPassword = "test_password";
@@ -38,7 +40,7 @@ namespace GameBackendAPI.Tests.Core
             builder.UseSetting("POSTGRES:DATABASE", PsqlDatabase);
 
             builder.UseSetting("Auth:Key", "12345678901234567890123456789012");
-            builder.UseSetting("Admin:ApiKey", "1234567890123456");
+            builder.UseSetting("Admin:ApiKey", ApiKey);
 
             builder.ConfigureServices(p => p.AddSingleton<IStartupFilter, TestClientIpFilter>());
         }

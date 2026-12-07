@@ -1,10 +1,7 @@
 ﻿using GameBackendAPI.DTOs.Leaderboard;
 using GameBackendAPI.DTOs.Scores;
-using GameBackendAPI.Helper;
 using GameBackendAPI.Tests.Core;
 using GameBackendAPI.Tests.Helpers;
-using Microsoft.Extensions.DependencyInjection;
-using StackExchange.Redis;
 using System.Net;
 using System.Net.Http.Json;
 
@@ -20,11 +17,9 @@ namespace GameBackendAPI.Tests.Tests
 
         public async Task InitializeAsync()
         {
-            var connectionMultiplexer = factory.Services.GetRequiredService<IConnectionMultiplexer>();
-            var database = connectionMultiplexer.GetDatabase();
+            await DatabaseHelper.ClearDatabase(factory);
 
-            await database.KeyDeleteAsync(Leaderboard.GLOBAL_KEY);
-            await database.KeyDeleteAsync(Leaderboard.GetWeeklyKey(DateTime.UtcNow));
+            await RedisHelper.ClearRedis(factory);
         }
 
         [Fact]
