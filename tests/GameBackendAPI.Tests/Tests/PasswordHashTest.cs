@@ -1,6 +1,6 @@
 ﻿using GameBackendAPI.Security.Hashing;
 
-namespace GameBackendAPI.Tests
+namespace GameBackendAPI.Tests.Tests
 {
     public class PasswordHashTest
     {

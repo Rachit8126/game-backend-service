@@ -1,7 +1,7 @@
 ﻿using GameBackendAPI.Helper;
 using System.Globalization;
 
-namespace GameBackendAPI.Tests
+namespace GameBackendAPI.Tests.Tests
 {
     public class LeaderboardTests
     {
