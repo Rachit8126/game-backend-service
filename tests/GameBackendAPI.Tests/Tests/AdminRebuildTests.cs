@@ -88,7 +88,7 @@ namespace GameBackendAPI.Tests.Tests
 
             Assert.Equal(scoreHigher.Score, globalLeaderboardRebuilt.Entries[0].Score);
             Assert.Equal(registrationRequest_2.Username, globalLeaderboardRebuilt.Entries[0].Username);
-            Assert.Equal(2, globalLeaderboardRebuilt.Entries[0].Rank);
+            Assert.Equal(1, globalLeaderboardRebuilt.Entries[0].Rank);
         }
 
         [Fact]
