@@ -67,5 +67,31 @@ namespace GameBackendAPI.Tests.Tests
 
             Assert.Equal(HttpStatusCode.Unauthorized, newResponse.StatusCode);
         }
+
+        [Fact]
+        public async Task Forwarded_Headers_Test()
+        {
+            var registrationRequestDto = AuthHelper.GetRegistrationRequestDTO();
+
+            var client_1 = factory.CreateClient();
+            client_1.DefaultRequestHeaders.Add("X-Test-Client-IP", "203.0.113.31");
+            client_1.DefaultRequestHeaders.Add("X-Forwarded-For", "198.51.100.1");
+
+            var client_2 = factory.CreateClient();
+            client_2.DefaultRequestHeaders.Add("X-Test-Client-IP", "203.0.113.31");
+            client_2.DefaultRequestHeaders.Add("X-Forwarded-For", "198.51.100.2");
+
+            LoginRequestDTO loginRequestDTO = new()
+            {
+                Email = registrationRequestDto.Email,
+                Password = registrationRequestDto.Password
+            };
+
+            await ExhaustLoginLimit(client_1, loginRequestDTO);
+
+            var newResponse = await client_2.PostAsJsonAsync("auth/login", loginRequestDTO);
+
+            Assert.Equal(HttpStatusCode.Unauthorized, newResponse.StatusCode);
+        }
     }
 }

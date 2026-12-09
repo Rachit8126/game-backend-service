@@ -8,6 +8,7 @@ using GameBackendAPI.Security.Authentication;
 using GameBackendAPI.Security.Hashing;
 using GameBackendAPI.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -23,9 +24,14 @@ var psqlDatabase = GetConfigurationKey("POSTGRES:DATABASE", builder);
 
 var psqlHost = GetConfigurationKey("POSTGRES:HOST", builder);
 var psqlPort = GetConfigurationKey("POSTGRES:PORT", builder);
+var psqlSslMode = builder.Configuration["POSTGRES:SSLMODE"];
 
 var redisHost = GetConfigurationKey("REDIS:HOST", builder);
 var redisPort = GetConfigurationKey("REDIS:PORT", builder);
+var redisPassword = builder.Configuration["REDIS:PASSWORD"];
+var redisSsl = builder.Configuration["REDIS:SSL"];
+
+var forwardedHeaders = builder.Configuration["FORWARDEDHEADERS:ENABLED"];
 
 if (!int.TryParse(psqlPort, out int parsedPsqlPort))
 {
@@ -46,7 +52,57 @@ var connectionStringBuilder = new NpgsqlConnectionStringBuilder
     Database = psqlDatabase
 };
 
+if (!String.IsNullOrWhiteSpace(psqlSslMode))
+{
+    if (Enum.TryParse<SslMode>(psqlSslMode, true, out SslMode parsedPsqlMode) && Enum.IsDefined(parsedPsqlMode))
+    {
+        connectionStringBuilder.SslMode = parsedPsqlMode;
+    }
+    else
+    {
+        throw new InvalidOperationException("POSTGRES:SSLMODE must be a valid. Allowed values: Disable, Allow, Prefer, Require, VerifyCA, VerifyFull");
+    }
+}
+
 var configurationOptions = new ConfigurationOptions();
+
+if (!String.IsNullOrWhiteSpace(redisPassword))
+{
+    configurationOptions.Password = redisPassword;
+}
+
+if (!String.IsNullOrWhiteSpace(redisSsl))
+{
+    if (bool.TryParse(redisSsl, out bool parsedRedisSsl))
+    {
+        configurationOptions.Ssl = parsedRedisSsl;
+    }
+    else
+    {
+        throw new InvalidOperationException("REDIS:SSL must be a valid. Value must be true or false");
+    }
+}
+
+bool parsedforwardedHeaders = false;
+
+if (!String.IsNullOrWhiteSpace(forwardedHeaders))
+{
+    if (!bool.TryParse(forwardedHeaders, out parsedforwardedHeaders))
+    {
+        throw new InvalidOperationException("FORWARDEDHEADERS:ENABLED must be a valid. Value must be true or false");
+    }
+}
+
+if (parsedforwardedHeaders)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(option =>
+    {
+        option.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        option.KnownProxies.Clear();
+        option.KnownIPNetworks.Clear();
+    });
+}
+
 configurationOptions.EndPoints.Add($"{redisHost}:{redisPort}");
 configurationOptions.AbortOnConnectFail = false;
 
@@ -94,6 +150,11 @@ builder.Services.AddOpenApi(o =>
 });
 
 var app = builder.Build();
+
+if (parsedforwardedHeaders)
+{
+    app.UseForwardedHeaders();
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
