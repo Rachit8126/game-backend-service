@@ -23,9 +23,12 @@ var psqlDatabase = GetConfigurationKey("POSTGRES:DATABASE", builder);
 
 var psqlHost = GetConfigurationKey("POSTGRES:HOST", builder);
 var psqlPort = GetConfigurationKey("POSTGRES:PORT", builder);
+var psqlSslMode = builder.Configuration["POSTGRES:SSLMODE"];
 
 var redisHost = GetConfigurationKey("REDIS:HOST", builder);
 var redisPort = GetConfigurationKey("REDIS:PORT", builder);
+var redisPassword = builder.Configuration["REDIS:PASSWORD"];
+var redisSsl = builder.Configuration["REDIS:SSL"];
 
 if (!int.TryParse(psqlPort, out int parsedPsqlPort))
 {
@@ -46,7 +49,37 @@ var connectionStringBuilder = new NpgsqlConnectionStringBuilder
     Database = psqlDatabase
 };
 
+if (!String.IsNullOrWhiteSpace(psqlSslMode))
+{
+    if (Enum.TryParse<SslMode>(psqlSslMode, true, out SslMode parsedPsqlMode) && Enum.IsDefined(parsedPsqlMode))
+    {
+        connectionStringBuilder.SslMode = parsedPsqlMode;
+    }
+    else
+    {
+        throw new InvalidOperationException("POSTGRES:SSLMODE must be a valid. Allowed values: Disable, Allow, Prefer, Require, VerifyCA, VerifyFull");
+    }
+}
+
 var configurationOptions = new ConfigurationOptions();
+
+if (!String.IsNullOrWhiteSpace(redisPassword))
+{
+    configurationOptions.Password = redisPassword;
+}
+
+if (!String.IsNullOrWhiteSpace(redisSsl))
+{
+    if (bool.TryParse(redisSsl, out bool parsedRedisSsl))
+    {
+        configurationOptions.Ssl = parsedRedisSsl;
+    }
+    else
+    {
+        throw new InvalidOperationException("REDIS:SSL must be a valid. Value must be true or false");
+    }
+}
+
 configurationOptions.EndPoints.Add($"{redisHost}:{redisPort}");
 configurationOptions.AbortOnConnectFail = false;
 
