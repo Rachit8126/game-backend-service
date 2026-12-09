@@ -8,6 +8,7 @@ using GameBackendAPI.Security.Authentication;
 using GameBackendAPI.Security.Hashing;
 using GameBackendAPI.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -29,6 +30,8 @@ var redisHost = GetConfigurationKey("REDIS:HOST", builder);
 var redisPort = GetConfigurationKey("REDIS:PORT", builder);
 var redisPassword = builder.Configuration["REDIS:PASSWORD"];
 var redisSsl = builder.Configuration["REDIS:SSL"];
+
+var forwardedHeaders = builder.Configuration["FORWARDEDHEADERS:ENABLED"];
 
 if (!int.TryParse(psqlPort, out int parsedPsqlPort))
 {
@@ -80,6 +83,26 @@ if (!String.IsNullOrWhiteSpace(redisSsl))
     }
 }
 
+bool parsedforwardedHeaders = false;
+
+if (!String.IsNullOrWhiteSpace(forwardedHeaders))
+{
+    if (!bool.TryParse(forwardedHeaders, out parsedforwardedHeaders))
+    {
+        throw new InvalidOperationException("FORWARDEDHEADERS:ENABLED must be a valid. Value must be true or false");
+    }
+}
+
+if (parsedforwardedHeaders)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(option =>
+    {
+        option.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        option.KnownProxies.Clear();
+        option.KnownIPNetworks.Clear();
+    });
+}
+
 configurationOptions.EndPoints.Add($"{redisHost}:{redisPort}");
 configurationOptions.AbortOnConnectFail = false;
 
@@ -127,6 +150,11 @@ builder.Services.AddOpenApi(o =>
 });
 
 var app = builder.Build();
+
+if (parsedforwardedHeaders)
+{
+    app.UseForwardedHeaders();
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

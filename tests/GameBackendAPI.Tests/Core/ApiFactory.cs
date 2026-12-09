@@ -42,6 +42,8 @@ namespace GameBackendAPI.Tests.Core
             builder.UseSetting("Auth:Key", "12345678901234567890123456789012");
             builder.UseSetting("Admin:ApiKey", ApiKey);
 
+            builder.UseSetting("FORWARDEDHEADERS:ENABLED", "true");
+
             builder.ConfigureServices(p => p.AddSingleton<IStartupFilter, TestClientIpFilter>());
         }
 
