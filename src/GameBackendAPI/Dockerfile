@@ -26,5 +26,7 @@ RUN dotnet publish "./GameBackendAPI.csproj" -c $BUILD_CONFIGURATION -o /app/pub
 # This stage is used in production or when running from VS in regular mode (Default when not using the Debug configuration)
 FROM base AS final
 WORKDIR /app
+ARG GIT_SHA=unknown
+ENV GIT_SHA=$GIT_SHA
 COPY --from=publish /app/publish .
 ENTRYPOINT ["dotnet", "GameBackendAPI.dll"]

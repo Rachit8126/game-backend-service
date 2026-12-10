@@ -178,6 +178,8 @@ app.UseAuthorization();
 app.MapHealthChecks("/health-readiness", new() { Predicate = c => c.Tags.Contains("readiness") });
 app.MapHealthChecks("/health-liveness", new() { Predicate = c => c.Tags.Contains("liveness") });
 
+app.MapGet("/version", () => new { commit = app.Configuration["GIT_SHA"] ?? "unknown" });
+
 app.MapPlayerEndpoints();
 app.MapAuthEndpoints();
 app.MapScoreEndpoints();

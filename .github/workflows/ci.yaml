@@ -43,6 +43,7 @@ jobs:
           tags: |
             ghcr.io/rachit8126/game-backend-service:${{ github.sha }}
             ghcr.io/rachit8126/game-backend-service:latest
+          build-args: GIT_SHA=${{ github.sha }}
   deploy:
     runs-on: ubuntu-latest
     needs: docker
