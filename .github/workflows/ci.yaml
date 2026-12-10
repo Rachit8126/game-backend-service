@@ -46,6 +46,7 @@ jobs:
           build-args: GIT_SHA=${{ github.sha }}
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: docker
     if: github.event_name=='push' && github.ref=='refs/heads/main'
     environment: production
@@ -70,3 +71,22 @@ jobs:
       - env:
           DB_CONNECTION: ${{ secrets.PROD_DB_CONNECTION }}
         run: ./efbundle --connection "$DB_CONNECTION"
+      - env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          IMAGE: ghcr.io/rachit8126/game-backend-service:${{ github.sha }}
+        run: curl --fail-with-body -sS -G --data-urlencode "imgURL=$IMAGE" "$HOOK"
+      - env:
+          URL: ${{ vars.PROD_URL }}
+          SHA: ${{ github.sha }}
+        run: |
+          for i in $(seq 1 40); do
+            if curl -s "$URL/version" | grep -q "$SHA"; then echo "Success"; exit 0; fi
+            echo "Not live yet! attempt $i"; sleep 15
+          done
+          echo "New version not live in time!"; exit 1
+      - env:
+          URL: ${{ vars.PROD_URL }}
+        run: |
+          curl --fail -sS "$URL/health-readiness"
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d '{"email": "smoke@example.com", "password": "wrong-password-123"}' "$URL/auth/login")
+          if [ "$code" != "401" ]; then echo "expected 401, got $code"; exit 1; fi
