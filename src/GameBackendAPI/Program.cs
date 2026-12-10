@@ -157,12 +157,7 @@ if (parsedforwardedHeaders)
 }
 
 // Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-    app.MapScalarApiReference();
-}
-else
+if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler();
 }
@@ -179,6 +174,9 @@ app.MapHealthChecks("/health-readiness", new() { Predicate = c => c.Tags.Contain
 app.MapHealthChecks("/health-liveness", new() { Predicate = c => c.Tags.Contains("liveness") });
 
 app.MapGet("/version", () => new { commit = app.Configuration["GIT_SHA"] ?? "unknown" });
+
+app.MapOpenApi();
+app.MapScalarApiReference();
 
 app.MapPlayerEndpoints();
 app.MapAuthEndpoints();

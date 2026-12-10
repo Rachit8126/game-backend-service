@@ -23,5 +23,15 @@ namespace GameBackendAPI.Tests.Tests
             Assert.NotNull(version);
             Assert.Equal("unknown", version);
         }
+
+        [Fact]
+        public async Task OpenAPICheck()
+        {
+            var client = factory.CreateClient();
+
+            var response = await client.GetAsync("/openapi/v1.json");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
     }
 }
