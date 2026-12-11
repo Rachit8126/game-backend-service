@@ -25,10 +25,15 @@ namespace GameBackendAPI.RateLimiting
 
         private static ValueTask OnRejected(OnRejectedContext context, CancellationToken token)
         {
+            var loggerFactory = context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>();
+            var logger = loggerFactory.CreateLogger("GameBackendAPI.RateLimiting");
+
             if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var metaData))
             {
                 context.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(metaData.TotalSeconds)).ToString();
             }
+
+            logger.LogWarning("Rate limit reached for method {Method} and path {Path}", context.HttpContext.Request.Method, context.HttpContext.Request.Path);
 
             return ValueTask.CompletedTask;
         }

@@ -42,8 +42,10 @@ namespace GameBackendAPI.Endpoints
                 .WithSummary("Get the current weekly leaderboard rank");
         }
 
-        private static async Task<IResult> GetWeeklyRank(IConnectionMultiplexer connectionMultiplexer, ClaimsPrincipal user, ILogger<Program> logger)
+        private static async Task<IResult> GetWeeklyRank(IConnectionMultiplexer connectionMultiplexer, ClaimsPrincipal user, ILoggerFactory loggerFactory)
         {
+            var logger = loggerFactory.CreateLogger(typeof(LeaderboardEndpoints));
+
             int? playerId = user.GetIntId();
 
             if (playerId == null)
@@ -61,8 +63,10 @@ namespace GameBackendAPI.Endpoints
             return Results.Ok(rankDTO);
         }
 
-        private static async Task<IResult> GetGlobalRank(IConnectionMultiplexer connectionMultiplexer, ClaimsPrincipal user, ILogger<Program> logger)
+        private static async Task<IResult> GetGlobalRank(IConnectionMultiplexer connectionMultiplexer, ClaimsPrincipal user, ILoggerFactory loggerFactory)
         {
+            var logger = loggerFactory.CreateLogger(typeof(LeaderboardEndpoints));
+
             int? playerId = user.GetIntId();
 
             if (playerId == null)
@@ -80,8 +84,10 @@ namespace GameBackendAPI.Endpoints
             return Results.Ok(rankDTO);
         }
 
-        private static async Task<IResult> GetWeeklyLeaderboard(IConnectionMultiplexer connectionMultiplexer, DatabaseContext databaseContext, ILogger<Program> logger, [Range(1, int.MaxValue)] int page = 1, [Range(1, 100)] int pageSize = 20)
+        private static async Task<IResult> GetWeeklyLeaderboard(IConnectionMultiplexer connectionMultiplexer, DatabaseContext databaseContext, ILoggerFactory loggerFactory, [Range(1, int.MaxValue)] int page = 1, [Range(1, 100)] int pageSize = 20)
         {
+            var logger = loggerFactory.CreateLogger(typeof(LeaderboardEndpoints));
+
             var leaderboardPageDTO = await GetLeaderboardPage(Leaderboard.GetWeeklyKey(DateTimeOffset.UtcNow), connectionMultiplexer, databaseContext, logger, page, pageSize);
 
             if (leaderboardPageDTO == null)
@@ -92,8 +98,10 @@ namespace GameBackendAPI.Endpoints
             return Results.Ok(leaderboardPageDTO);
         }
 
-        private static async Task<IResult> GetGlobalLeaderboard(IConnectionMultiplexer connectionMultiplexer, DatabaseContext databaseContext, ILogger<Program> logger, [Range(1, int.MaxValue)] int page = 1, [Range(1, 100)] int pageSize = 20)
+        private static async Task<IResult> GetGlobalLeaderboard(IConnectionMultiplexer connectionMultiplexer, DatabaseContext databaseContext, ILoggerFactory loggerFactory, [Range(1, int.MaxValue)] int page = 1, [Range(1, 100)] int pageSize = 20)
         {
+            var logger = loggerFactory.CreateLogger(typeof(LeaderboardEndpoints));
+
             var leaderboardPageDTO = await GetLeaderboardPage(Leaderboard.GLOBAL_KEY, connectionMultiplexer, databaseContext, logger, page, pageSize);
 
             if (leaderboardPageDTO == null)
@@ -104,7 +112,7 @@ namespace GameBackendAPI.Endpoints
             return Results.Ok(leaderboardPageDTO);
         }
 
-        private static async Task<LeaderboardPageDTO?> GetLeaderboardPage(string key, IConnectionMultiplexer connectionMultiplexer, DatabaseContext databaseContext, ILogger<Program> logger, int page, int pageSize)
+        private static async Task<LeaderboardPageDTO?> GetLeaderboardPage(string key, IConnectionMultiplexer connectionMultiplexer, DatabaseContext databaseContext, ILogger logger, int page, int pageSize)
         {
             long startPosition = (long)(page - 1) * pageSize;
             long endPosition = startPosition + pageSize - 1;
@@ -142,7 +150,7 @@ namespace GameBackendAPI.Endpoints
 
                     if (!usernameByIdDict.TryGetValue(id, out string? username))
                     {
-                        logger.LogWarning("Failed to find player in database with id {PlayerID} in leaderboard with key {key}", id, key);
+                        logger.LogWarning("Failed to find player in database with id {PlayerId} in leaderboard with key {Key}", id, key);
                         continue;
                     }
 
@@ -161,17 +169,17 @@ namespace GameBackendAPI.Endpoints
             }
             catch (RedisException ex)
             {
-                logger.LogError(ex, "Getting leaderboard failed with values key: {key}, page:{Page} and page size:{PageSize}", key, page, pageSize);
+                logger.LogError(ex, "Getting leaderboard failed with values key: {Key}, page:{Page} and page size:{PageSize}", key, page, pageSize);
                 return null;
             }
             catch (RedisTimeoutException ex)
             {
-                logger.LogError(ex, "Connection to redis timed out with values key: {key}, page:{Page} and page size:{PageSize}", key, page, pageSize);
+                logger.LogError(ex, "Connection to redis timed out with values key: {Key}, page:{Page} and page size:{PageSize}", key, page, pageSize);
                 return null;
             }
         }
 
-        private static async Task<LeaderboardSelfRankDTO?> GetLeaderboardRank(string key, int playerId, IConnectionMultiplexer connectionMultiplexer, ILogger<Program> logger)
+        private static async Task<LeaderboardSelfRankDTO?> GetLeaderboardRank(string key, int playerId, IConnectionMultiplexer connectionMultiplexer, ILogger logger)
         {
             try
             {
@@ -188,12 +196,12 @@ namespace GameBackendAPI.Endpoints
             }
             catch (RedisException ex)
             {
-                logger.LogError(ex, "Getting rank failed with values playerId:{PlayerId} and key:{key}", playerId, key);
+                logger.LogError(ex, "Getting rank failed with values playerId:{PlayerId} and key:{Key}", playerId, key);
                 return null;
             }
             catch (RedisTimeoutException ex)
             {
-                logger.LogError(ex, "Connection to redis timed out with values playerId:{PlayerId} and key:{key}", playerId, key);
+                logger.LogError(ex, "Connection to redis timed out with values playerId:{PlayerId} and key:{Key}", playerId, key);
                 return null;
             }
         }

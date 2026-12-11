@@ -28,8 +28,10 @@ namespace GameBackendAPI.Endpoints
                 .WithSummary("Submit Score");
         }
 
-        private static async Task<IResult> SubmitScore(ScoreRequestDTO scoreRequestDTO, DatabaseContext db, ClaimsPrincipal user, IConnectionMultiplexer connectionMultiplexer, ILogger<Program> logger)
+        private static async Task<IResult> SubmitScore(ScoreRequestDTO scoreRequestDTO, DatabaseContext db, ClaimsPrincipal user, IConnectionMultiplexer connectionMultiplexer, ILoggerFactory loggerFactory)
         {
+            var logger = loggerFactory.CreateLogger(typeof(ScoreEndpoints));
+
             int? playerId = user.GetIntId();
 
             if (playerId == null)
@@ -53,6 +55,8 @@ namespace GameBackendAPI.Endpoints
             try
             {
                 await db.SaveChangesAsync();
+
+                logger.LogInformation("Score submitted for Player {PlayerId}, with score = {Score} and ID = {ScoreId}", playerId.Value, scoreEntity.Score, scoreEntity.Id);
 
                 await AddToRedis(scoreEntity, connectionMultiplexer, logger);
 
@@ -84,11 +88,11 @@ namespace GameBackendAPI.Endpoints
             }
             catch (RedisException e)
             {
-                logger.LogError(e, "Connection to Redis Failed! {PlayerID} {ScoreID}", scoreEntity.PlayerId, scoreEntity.Id);
+                logger.LogWarning(e, "Connection to Redis Failed! with player ID {PlayerId} score ID {ScoreId} and score {Score}", scoreEntity.PlayerId, scoreEntity.Id, scoreEntity.Score);
             }
             catch (RedisTimeoutException e)
             {
-                logger.LogError(e, "Redis update failed due to timeout! {PlayerID} {ScoreID}", scoreEntity.PlayerId, scoreEntity.Id);
+                logger.LogWarning(e, "Redis update failed due to timeout! with player ID {PlayerId} score ID {ScoreId} and score {Score}", scoreEntity.PlayerId, scoreEntity.Id, scoreEntity.Score);
             }
         }
     }

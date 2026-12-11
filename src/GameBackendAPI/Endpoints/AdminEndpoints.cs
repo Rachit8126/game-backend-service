@@ -21,10 +21,13 @@ namespace GameBackendAPI.Endpoints
                 .ExcludeFromDescription();
         }
 
-        private static async Task<IResult> RebuildLeaderboard([FromHeader(Name = "X-Admin-Key")] string? adminKey, IOptions<AdminSettings> adminOptions, LeaderboardRebuildService leaderboardRebuildService, ILogger<Program> logger)
+        private static async Task<IResult> RebuildLeaderboard([FromHeader(Name = "X-Admin-Key")] string? adminKey, IOptions<AdminSettings> adminOptions, LeaderboardRebuildService leaderboardRebuildService, ILoggerFactory loggerFactory)
         {
+            var logger = loggerFactory.CreateLogger(typeof(AdminEndpoints));
+
             if (String.IsNullOrEmpty(adminKey))
             {
+                logger.LogWarning("Admin Key missing!");
                 return Results.Unauthorized();
             }
 
@@ -35,6 +38,7 @@ namespace GameBackendAPI.Endpoints
 
             if (!isValidAuth)
             {
+                logger.LogWarning("Admin Key invalid!");
                 return Results.Unauthorized();
             }
 
