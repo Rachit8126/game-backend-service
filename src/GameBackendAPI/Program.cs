@@ -10,6 +10,7 @@ using GameBackendAPI.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -167,6 +168,14 @@ builder.Services.AddOpenApi(o =>
 });
 
 var app = builder.Build();
+
+// Local one-command setup only: compose sets DATABASE__MIGRATEONSTARTUP=true so a fresh
+// database gets its tables. Production leaves it off and applies migrations in CI (EF bundle).
+if (app.Configuration.GetValue<bool>("DATABASE:MIGRATEONSTARTUP"))
+{
+    await using var migrationScope = app.Services.CreateAsyncScope();
+    await migrationScope.ServiceProvider.GetRequiredService<DatabaseContext>().Database.MigrateAsync();
+}
 
 if (parsedforwardedHeaders)
 {
