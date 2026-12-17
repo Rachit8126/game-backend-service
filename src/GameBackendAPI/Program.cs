@@ -126,7 +126,7 @@ builder.Services.AddScoped<LeaderboardRebuildService>();
 
 builder.Services.AddValidation();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
-builder.Services.AddRateLimiting();
+builder.Services.AddRateLimiting(builder.Configuration);
 builder.Services.AddAuthorization();
 
 builder.Services.AddHealthChecks()
