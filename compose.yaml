@@ -28,6 +28,7 @@ services:
       POSTGRES__PORT: 5432
       REDIS__HOST: redis
       REDIS__PORT: 6379
+      DATABASE__MIGRATEONSTARTUP: "true"
     ports:
       - "8080:8080"
     depends_on: 
