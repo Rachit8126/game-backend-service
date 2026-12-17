@@ -60,3 +60,4 @@ nunit-*.xml
 *.user
 
 [Tt]ools/
+loadtest/summary*.json
