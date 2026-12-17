@@ -47,8 +47,10 @@ namespace GameBackendAPI.Endpoints
                 .WithSummary("Update own data");
         }
 
-        private static async Task<IResult> Patch(UpdateProfileRequestDTO updateProfileRequestDTO, ClaimsPrincipal user, DatabaseContext db)
+        private static async Task<IResult> Patch(UpdateProfileRequestDTO updateProfileRequestDTO, ClaimsPrincipal user, DatabaseContext db, ILoggerFactory loggerFactory)
         {
+            var logger = loggerFactory.CreateLogger(typeof(PlayerEndpoints));
+
             int? id = user.GetIntId();
 
             if (id == null)
@@ -68,6 +70,8 @@ namespace GameBackendAPI.Endpoints
             try
             {
                 await db.SaveChangesAsync();
+
+                logger.LogInformation("Player with ID {PlayerId} patched!", id);
 
                 return Results.Ok(player.ToOwnerProfileDTO());
             }
@@ -108,8 +112,10 @@ namespace GameBackendAPI.Endpoints
             return Results.Ok(player.ToOwnerProfileDTO());
         }
 
-        private static async Task<IResult> Register(RegistrationRequestDTO registrationRequestDTO, DatabaseContext db, ICustomPasswordHasher passwordHasher)
+        private static async Task<IResult> Register(RegistrationRequestDTO registrationRequestDTO, DatabaseContext db, ICustomPasswordHasher passwordHasher, ILoggerFactory loggerFactory)
         {
+            var logger = loggerFactory.CreateLogger(typeof(PlayerEndpoints));
+
             string hashedPassword = passwordHasher.GetHash(registrationRequestDTO.Password);
 
             PlayerEntity player = new()
@@ -126,6 +132,8 @@ namespace GameBackendAPI.Endpoints
                 await db.SaveChangesAsync();
 
                 RegistrationResponseDTO registrationResponseDTO = player.ToRegistrationDTO();
+
+                logger.LogInformation("Player registered with ID {PlayerId}", player.Id);
 
                 return Results.Created($"/players/{player.Id}", registrationResponseDTO);
             }

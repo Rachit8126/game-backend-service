@@ -8,6 +8,7 @@ using GameBackendAPI.Security.Authentication;
 using GameBackendAPI.Security.Hashing;
 using GameBackendAPI.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
@@ -17,6 +18,17 @@ using Scalar.AspNetCore;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
+
+if (!builder.Environment.IsDevelopment())
+{
+    builder.Logging.ClearProviders();
+    builder.Logging.AddJsonConsole(options =>
+    {
+        options.IncludeScopes = true;
+        options.UseUtcTimestamp = true;
+        options.TimestampFormat = "O";
+    });
+}
 
 var psqlUsername = GetConfigurationKey("POSTGRES:USERNAME", builder);
 var psqlPassword = GetConfigurationKey("POSTGRES:PASSWORD", builder);
@@ -142,6 +154,11 @@ builder.Services.AddOptions<AuthSettings>().Bind(builder.Configuration.GetSectio
 builder.Services.AddOptions<AdminSettings>().Bind(builder.Configuration.GetSection("Admin")).ValidateDataAnnotations().ValidateOnStart();
 
 builder.Services.AddProblemDetails();
+builder.Services.AddHttpLogging(options =>
+{
+    options.LoggingFields = HttpLoggingFields.RequestMethod | HttpLoggingFields.RequestPath | HttpLoggingFields.ResponseStatusCode | HttpLoggingFields.Duration;
+    options.CombineLogs = true;
+});
 
 builder.Services.AddOpenApi(o =>
 {
@@ -155,6 +172,8 @@ if (parsedforwardedHeaders)
 {
     app.UseForwardedHeaders();
 }
+
+app.UseHttpLogging();
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -170,8 +189,15 @@ app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
 
-app.MapHealthChecks("/health-readiness", new() { Predicate = c => c.Tags.Contains("readiness") });
-app.MapHealthChecks("/health-liveness", new() { Predicate = c => c.Tags.Contains("liveness") });
+app.MapHealthChecks("/health-readiness", new()
+{
+    Predicate = c => c.Tags.Contains("readiness")
+}).WithHttpLogging(HttpLoggingFields.None);
+
+app.MapHealthChecks("/health-liveness", new()
+{
+    Predicate = c => c.Tags.Contains("liveness")
+}).WithHttpLogging(HttpLoggingFields.None);
 
 app.MapGet("/version", () => new { commit = app.Configuration["GIT_SHA"] ?? "unknown" });
 

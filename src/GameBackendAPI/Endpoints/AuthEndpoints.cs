@@ -24,14 +24,18 @@ namespace GameBackendAPI.Endpoints
                 .WithSummary("Login users");
         }
 
-        private static async Task<IResult> Login(LoginRequestDTO loginRequestDTO, DatabaseContext db, ICustomPasswordHasher passwordHasher, IAuthTokenService authTokenService, IOptions<AuthSettings> authSettings)
+        private static async Task<IResult> Login(LoginRequestDTO loginRequestDTO, DatabaseContext db, ICustomPasswordHasher passwordHasher, IAuthTokenService authTokenService, IOptions<AuthSettings> authSettings, ILoggerFactory loggerFactory)
         {
+            var logger = loggerFactory.CreateLogger(typeof(AuthEndpoints));
+
             var player = await db.Players.AsNoTracking().FirstOrDefaultAsync(p => p.Email == loginRequestDTO.Email);
 
             bool isValid = passwordHasher.Verify(loginRequestDTO.Password, player?.HashedPassword);
 
             if (!isValid || player == null)
             {
+                logger.LogWarning("Login failed with ID {PlayerId}!", player?.Id);
+
                 return Results.Problem(statusCode: 401, title: "Login Failed", detail: "Invalid email or password");
             }
 

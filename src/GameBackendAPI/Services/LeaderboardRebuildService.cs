@@ -7,7 +7,7 @@ using System.Globalization;
 
 namespace GameBackendAPI.Services
 {
-    public class LeaderboardRebuildService(IConnectionMultiplexer connectionMultiplexer, DatabaseContext databaseContext, ILogger<Program> logger)
+    public class LeaderboardRebuildService(IConnectionMultiplexer connectionMultiplexer, DatabaseContext databaseContext, ILogger<LeaderboardRebuildService> logger)
     {
         private async Task<long> RebuildAsync(string key, IQueryable<ScoreEntity> scoreEntities, DateTime? expiryTime)
         {
