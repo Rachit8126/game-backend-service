@@ -1,0 +1,5 @@
+# For local load test only. Never use in Deployment
+services:
+  api:
+    environment:
+      RATELIMITING__MULTIPLIER: 1000
