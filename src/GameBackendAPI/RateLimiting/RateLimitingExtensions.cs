@@ -6,19 +6,27 @@ namespace GameBackendAPI.RateLimiting
 {
     public static class RateLimitingExtensions
     {
-        public static void AddRateLimiting(this IServiceCollection services)
+        public static void AddRateLimiting(this IServiceCollection services, IConfiguration configuration)
         {
-            services.AddRateLimiter(GetRateLimitingOptions);
+            // The multiplier is for load tests only and must stay 1 in production
+            int multiplier = configuration.GetValue<int>("RateLimiting:Multiplier", 1);
+
+            if (multiplier < 1)
+            {
+                throw new InvalidOperationException("RateLimiting:Multiplier must be at least 1");
+            }
+
+            services.AddRateLimiter(options => GetRateLimitingOptions(options, multiplier));
         }
 
-        private static void GetRateLimitingOptions(RateLimiterOptions rateLimiterOptions)
+        private static void GetRateLimitingOptions(RateLimiterOptions rateLimiterOptions, int multiplier)
         {
             rateLimiterOptions.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
-            rateLimiterOptions.AddFixedWindowPolicy(RateLimitingPolicies.LoginPolicy);
-            rateLimiterOptions.AddFixedWindowPolicy(RateLimitingPolicies.AdminPolicy);
-            rateLimiterOptions.AddFixedWindowPolicy(RateLimitingPolicies.RegisterPolicy);
-            rateLimiterOptions.AddTokenBucketPolicy(RateLimitingPolicies.ScorePolicy);
+            rateLimiterOptions.AddFixedWindowPolicy(RateLimitingPolicies.LoginPolicy, multiplier);
+            rateLimiterOptions.AddFixedWindowPolicy(RateLimitingPolicies.AdminPolicy, multiplier);
+            rateLimiterOptions.AddFixedWindowPolicy(RateLimitingPolicies.RegisterPolicy, multiplier);
+            rateLimiterOptions.AddTokenBucketPolicy(RateLimitingPolicies.ScorePolicy, multiplier);
 
             rateLimiterOptions.OnRejected = OnRejected;
         }
@@ -38,21 +46,21 @@ namespace GameBackendAPI.RateLimiting
             return ValueTask.CompletedTask;
         }
 
-        private static void AddFixedWindowPolicy(this RateLimiterOptions rateLimiterOptions, FixedWindowPolicy fixedWindowPolicy)
+        private static void AddFixedWindowPolicy(this RateLimiterOptions rateLimiterOptions, FixedWindowPolicy fixedWindowPolicy, int multiplier)
         {
             rateLimiterOptions.AddPolicy(fixedWindowPolicy.Name,
                 ctx => RateLimitPartition.GetFixedWindowLimiter(
                    GetIpKey(ctx),
-                    _ => new() { PermitLimit = fixedWindowPolicy.LimitPerWindow, Window = TimeSpan.FromSeconds(fixedWindowPolicy.WindowSizeInSeconds), QueueLimit = 0 }));
+                    _ => new() { PermitLimit = fixedWindowPolicy.LimitPerWindow * multiplier, Window = TimeSpan.FromSeconds(fixedWindowPolicy.WindowSizeInSeconds), QueueLimit = 0 }));
 
         }
 
-        private static void AddTokenBucketPolicy(this RateLimiterOptions rateLimiterOptions, TokenBucketPolicy tokenBucketPolicy)
+        private static void AddTokenBucketPolicy(this RateLimiterOptions rateLimiterOptions, TokenBucketPolicy tokenBucketPolicy, int multiplier)
         {
             rateLimiterOptions.AddPolicy(tokenBucketPolicy.Name,
                 ctx => RateLimitPartition.GetTokenBucketLimiter(
                     GetUserKey(ctx),
-                    _ => new() { TokensPerPeriod = tokenBucketPolicy.TokensPerRefill, ReplenishmentPeriod = TimeSpan.FromSeconds(tokenBucketPolicy.TokenRefillPeriodInSeconds), TokenLimit = tokenBucketPolicy.BucketSize, QueueLimit = 0 }
+                    _ => new() { TokensPerPeriod = tokenBucketPolicy.TokensPerRefill * multiplier, ReplenishmentPeriod = TimeSpan.FromSeconds(tokenBucketPolicy.TokenRefillPeriodInSeconds), TokenLimit = tokenBucketPolicy.BucketSize * multiplier, QueueLimit = 0 }
                     ));
         }
 
